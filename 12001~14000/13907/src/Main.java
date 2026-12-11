@@ -1,81 +1,105 @@
-import java.io.BufferedReader;
-import java.io.IOException;
-import java.io.InputStreamReader;
+import java.io.*;
 import java.util.*;
 
 public class Main {
-    static int N,M,K;
-    static int start, end;
-    static class Edge{
-        int to;
-        int weight;
-        public Edge(int to, int weight) {
-            this.to = to;
-            this.weight = weight;
-        }
-    }
-    static class Info {
-        int idx;
-        int dist;
-        public Info(int idx, int dist) {
-            this.idx = idx;
-            this.dist = dist;
-        }
-    }
-    static ArrayList<Edge>[] edges;
-    static int[] dist;
 
-    static int dijkstra(int start){
-        Arrays.fill(dist, Integer.MAX_VALUE);
-        PriorityQueue<Info> pq = new PriorityQueue<>(Comparator.comparingInt(o->o.dist));
-        dist[start] = 0;
-        pq.add(new Info(start, 0));
-        while(!pq.isEmpty()) {
-            Info info = pq.poll();
-            if(dist[info.idx] < info.dist) continue;
-            for(Edge e : edges[info.idx]) {
-                if(dist[info.idx] + e.weight >= dist[e.to]) continue;
-                dist[e.to] = dist[info.idx] + e.weight;
-                pq.add(new Info(e.to, dist[e.to]));
-            }
+    static final int INF = 1_000_000_000;
+
+    static int N, M, K, S, D;
+    static int[][] dp;
+    static Edge[] edges;
+
+    static class Edge {
+        int a, b, w;
+
+        Edge(int a, int b, int w) {
+            this.a = a;
+            this.b = b;
+            this.w = w;
         }
-        return dist[end];
     }
+
     public static void main(String[] args) throws IOException {
-        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));
+        BufferedReader br = new BufferedReader(
+                new InputStreamReader(System.in));
         StringBuilder sb = new StringBuilder();
         StringTokenizer st = new StringTokenizer(br.readLine());
+
         N = Integer.parseInt(st.nextToken());
         M = Integer.parseInt(st.nextToken());
         K = Integer.parseInt(st.nextToken());
 
-        dist = new int[N+1];
-        edges = new ArrayList[N+1];
-
-        for(int i=0; i<=N; i++) {
-            edges[i] = new ArrayList<>();
-        }
-
         st = new StringTokenizer(br.readLine());
-        start = Integer.parseInt(st.nextToken());
-        end = Integer.parseInt(st.nextToken());
 
+        S = Integer.parseInt(st.nextToken());
+        D = Integer.parseInt(st.nextToken());
 
-        for(int i=0; i<M; i++) {
+        edges = new Edge[M];
+
+        for (int i = 0; i < M; i++) {
             st = new StringTokenizer(br.readLine());
-            int start = Integer.parseInt(st.nextToken());
-            int end = Integer.parseInt(st.nextToken());
-            int weight = Integer.parseInt(st.nextToken());
-            edges[start].add(new Edge(end,weight));
-            edges[end].add(new Edge(start,weight));
+
+            int a = Integer.parseInt(st.nextToken());
+            int b = Integer.parseInt(st.nextToken());
+            int w = Integer.parseInt(st.nextToken());
+
+            edges[i] = new Edge(a, b, w);
         }
 
-        sb.append(dijkstra(start));
-        for(int i=0; i<K;i ++) {
-            int diff = Integer.parseInt(br.readLine());
+        dp = new int[N][N + 1];
 
+        for (int i = 0; i < N; i++) {
+            Arrays.fill(dp[i], INF);
         }
 
-        System.out.println(dijkstra(start));
+        dp[0][S] = 0;
+
+        for (int k = 1; k < N; k++) {
+            for (Edge edge : edges) {
+                int a = edge.a;
+                int b = edge.b;
+                int w = edge.w;
+
+                if (dp[k - 1][a] != INF) {
+                    dp[k][b] = Math.min(
+                            dp[k][b],
+                            dp[k - 1][a] + w
+                    );
+                }
+
+                if (dp[k - 1][b] != INF) {
+                    dp[k][a] = Math.min(
+                            dp[k][a],
+                            dp[k - 1][b] + w
+                    );
+                }
+            }
+        }
+
+        int tax = 0;
+
+        sb.append(getMinCost(tax)).append('\n');
+
+        for (int i = 0; i < K; i++) {
+            tax += Integer.parseInt(br.readLine());
+
+            sb.append(getMinCost(tax)).append('\n');
+        }
+
+        System.out.print(sb);
+    }
+
+    static int getMinCost(int tax) {
+        int min = INF;
+
+        for (int k = 1; k < N; k++) {
+            if (dp[k][D] == INF) {
+                continue;
+            }
+
+            min = Math.min(min, dp[k][D] + k * tax);
+        }
+
+        return min;
     }
 }
